@@ -1,0 +1,190 @@
+---
+import raw from "../data/merger-112/impact.json";
+import { yearRows, totals, CASE_LABEL, type MergerImpactData, type CaseId } from "../lib/merger.ts";
+import { scale, usd0, usd2 } from "../lib/prices.ts";
+
+// Our ten-year estimate for PUR-2026-00112, built from figures parties filed in the case.
+const d = raw as unknown as MergerImpactData;
+const rows = yearRows(d);
+const t = totals(d);
+const src = (id: string) => d.sources[id];
+const signed = (v: number) => (v < 0 ? `−${usd2(-v)}` : `+${usd2(v)}`);
+const range = ([a, b]: [number, number]) => (Math.abs(a - b) < 0.005 ? signed(a) : `${signed(a)} to ${signed(b)}`);
+const saveRange = ([a, b]: [number, number]) => `${usd0(-b)} to ${usd0(-a)}`;
+
+const W = 760, H = 300, M = { t: 16, r: 12, b: 34, l: 52 };
+const yMin = -12, yMax = 6;
+const y = scale(yMin, yMax, H - M.b, M.t);
+const band = (W - M.l - M.r) / rows.length;
+const bw = Math.min(16, band / 3.2);
+const series: CaseId[] = ["contained", "wedge"];
+const yt = [-12, -9, -6, -3, 0, 3, 6];
+const marks = rows.flatMap((r, i) =>
+  series.map((k, j) => {
+    const [lo, hi] = r[k];
+    const mid = (lo + hi) / 2;
+    const cx = M.l + band * i + band / 2 + (j === 0 ? -bw / 2 - 1 : bw / 2 + 1);
+    const top = Math.min(y(mid), y(0));
+    const h = Math.max(Math.abs(y(mid) - y(0)), mid === 0 ? 0 : 2);
+    return { k, year: r.year, lo, hi, mid, cx, top, h, neg: mid < 0 };
+  }),
+);
+const credit = d.effects.find((e) => e.id === "credit")!;
+---
+<figure class="impact" aria-labelledby="impact-title">
+  <figcaption>
+    <h2 id="impact-title">What the merger could mean for a typical bill, 2027 to 2036</h2>
+    <p class="muted">
+      Our estimate, not a forecast by the SCC, Dominion or anyone in the case. It adds up the effects that parties put
+      dollar figures on, for a home using 1,000 kWh a month. If the SCC denies the deal, these changes are zero.
+    </p>
+  </figcaption>
+
+  <div class="kpis">
+    <div><b>+{usd0(t.rise.to - t.rise.from)}</b><span>projected rise in the typical monthly bill from {rows[0].year} to {rows[rows.length - 1].year}, with or without the merger</span></div>
+    <div><b>{usd0(-t.credits)}</b><span>total bill credits over 4 years if approved</span></div>
+    <div><b>{saveRange(t.contained)}</b><span>net saving over 10 years if approved and the cost of capital stays in check</span></div>
+    <div><b>{saveRange(t.wedge)}</b><span>net saving over 10 years if the cost of capital rises; by 2036 it adds about {usd0(t.wedgeLastYear[0])} to {usd0(t.wedgeLastYear[1])} a month, and that keeps going</span></div>
+  </div>
+
+  <div class="keys">
+    {series.map((k) => <span><i class={`sw ${k}`}></i>{CASE_LABEL[k]}</span>)}
+    <span><i class="wh"></i>Range of estimates</span>
+  </div>
+
+  <div class="plot" id="impactPlot">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="impact-title impact-desc">
+      <desc id="impact-desc">
+        Change in the typical monthly bill compared with no merger. In 2028 through 2031 both cases show about $10 less a
+        month from the bill credit. From 2032 the first case is about zero and the second is about $2 to $4 more a month.
+      </desc>
+      <g class="grid">
+        {yt.map((v) => (
+          <g><line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} class={v === 0 ? "zero" : ""} /><text x={M.l - 8} y={y(v) + 4} text-anchor="end">{v === 0 ? "$0" : signed(v).replace(".00", "")}</text></g>
+        ))}
+        {rows.map((r, i) => <text x={M.l + band * i + band / 2} y={H - 10} text-anchor="middle">{r.year}</text>)}
+        <text x={M.l + 4} y={y(yMax) + 12} class="ax">pays more</text>
+        <text x={M.l + 4} y={y(yMin) - 4} class="ax">pays less</text>
+      </g>
+      {marks.map((m) => (
+        <g>
+          {m.h > 0 && <rect x={m.cx - bw / 2} y={m.top} width={bw} height={m.h} rx="3" class={`bar ${m.k}`} />}
+          {Math.abs(m.hi - m.lo) > 0.05 && <line x1={m.cx} x2={m.cx} y1={y(m.lo)} y2={y(m.hi)} class="whisk" />}
+          <rect x={m.cx - band / 4} y={M.t} width={band / 2 - 1} height={H - M.t - M.b} fill="transparent" class="hit" tabindex="0"
+            data-x={m.cx} data-y={Math.min(m.top, y(m.hi))} data-head={`${m.year}: ${range([m.lo, m.hi])} a month`} data-sub={CASE_LABEL[m.k]}>
+            <title>{m.year}, {CASE_LABEL[m.k]}: {range([m.lo, m.hi])} a month versus no merger</title>
+          </rect>
+        </g>
+      ))}
+    </svg>
+    <div class="tip" id="impactTip" hidden></div>
+  </div>
+
+  <details>
+    <summary>Show the numbers, assumptions and sources</summary>
+    <div class="scroll">
+      <table class="plain">
+        <thead>
+          <tr><th scope="col">Year</th><th scope="col">Projected bill, no merger</th><th scope="col">{CASE_LABEL.contained}</th><th scope="col">{CASE_LABEL.wedge}</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr><td>{r.year}</td><td>{usd2(r.bill)}{r.approx && " (approx.)"}</td><td>{range(r.contained)}</td><td>{range(r.wedge)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <h3>How we built it</h3>
+    <ul class="small">
+      <li>
+        <b>Projected bill without the merger:</b> {d.baseline.label.toLowerCase()}, from{" "}
+        <a href={src(d.baseline.source).url}>{src(d.baseline.source).name}</a>, {d.baseline.page}. Two values were read
+        from the chart and are approximate. Dominion's actual typical bill was already $180.79 in July 2026, so real bills
+        are running ahead of this projection.
+      </li>
+      {d.effects.map((e) => (
+        <li><b>{e.label}:</b> {e.text} Source: <a href={src(e.source).url}>{src(e.source).name}</a>, {e.page}.</li>
+      ))}
+      <li>
+        <b>Turning company-wide dollars into a household figure:</b> we divide by Dominion's yearly revenue ({d.assumptions.dominionRevenue.text.toLowerCase()}{" "}
+        <a href={src(d.assumptions.dominionRevenue.source).url}>{src(d.assumptions.dominionRevenue.source).name}</a>, {d.assumptions.dominionRevenue.page})
+        and apply that share to the typical bill.
+      </li>
+      <li><b>Timing:</b> {d.assumptions.closeSource.text} (<a href={src(d.assumptions.closeSource.source).url}>{src(d.assumptions.closeSource.source).name}</a>, {d.assumptions.closeSource.page}). If it closes later, the credit years shift later.</li>
+      <li>
+        <b>Other credit sizes on the table:</b>{" "}
+        {d.alternatives.map((a, i) => (
+          <>{i > 0 && "; "}{a.label}, {usd0(-a.monthly * a.months)} in total (<a href={src(a.source).url}>{src(a.source).name}</a>, {a.page})</>
+        ))}. The companies' offer is {usd0(-credit.low * (credit.months ?? 0))}.
+      </li>
+      <li><b>Left out because no one put a number on them:</b> savings from running Dominion the way NextEra runs Florida Power &amp; Light, which the companies say will come but did not estimate for Virginia, and the risk that NextEra's growth targets push Dominion to build more and faster, which opponents warn about but also did not price.</li>
+    </ul>
+    <p class="small"><a href="/data/v1/merger-112-impact.csv" download>Download CSV</a> · <a href="/data/v1/merger-112-impact.json">JSON</a></p>
+  </details>
+</figure>
+
+<script>
+  const plot = document.getElementById("impactPlot")!;
+  const svg = plot.querySelector("svg")!;
+  const tip = document.getElementById("impactTip")!;
+  const show = (c: SVGRectElement) => {
+    tip.textContent = "";
+    const b = document.createElement("b");
+    b.textContent = c.dataset.head ?? "";
+    const s = document.createElement("span");
+    s.textContent = c.dataset.sub ?? "";
+    tip.append(b, s);
+    tip.hidden = false;
+    const box = svg.getBoundingClientRect();
+    const k = box.width / svg.viewBox.baseVal.width;
+    tip.style.left = `${Math.min(Math.max(Number(c.dataset.x) * k, 120), box.width - 120)}px`;
+    tip.style.top = `${Math.max(Number(c.dataset.y) * k - 64, 0)}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  svg.querySelectorAll<SVGRectElement>(".hit").forEach((c) => {
+    c.addEventListener("pointerenter", () => show(c));
+    c.addEventListener("focus", () => show(c));
+    c.addEventListener("blur", hide);
+  });
+  svg.addEventListener("pointerleave", hide);
+</script>
+
+<style>
+  .impact { margin: 32px 0 0; --s1: light-dark(#00939e, #14a3ad); --s2: light-dark(#b5650a, #d08a2c); }
+  .impact figcaption p { margin-top: 6px; max-width: 68ch; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin: 18px 0 8px; border-top: 1px solid var(--rule); }
+  .kpis > div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); }
+  .kpis b { display: block; font: 700 22px/1.15 var(--serif); font-variant-numeric: tabular-nums; }
+  .kpis span { font-size: 13px; color: var(--muted); }
+  .plot { position: relative; margin-top: 8px; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .grid line { stroke: var(--rule); }
+  .grid line.zero { stroke: var(--muted); }
+  .grid text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .grid .ax { font-size: 11px; font-style: italic; }
+  @media (max-width: 560px) {
+    .grid text { font-size: 20px; }
+    .grid .ax { font-size: 18px; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+  }
+  .bar.contained { fill: var(--s1); }
+  .bar.wedge { fill: var(--s2); }
+  .whisk { stroke: var(--ink); stroke-width: 1.5; }
+  .hit { cursor: default; outline: none; }
+  .hit:focus-visible { stroke: var(--teal); stroke-width: 2; }
+  .tip[hidden] { display: none; }
+  .tip { position: absolute; transform: translateX(-50%); max-width: 240px; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; font-size: 13px; pointer-events: none; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); display: grid; gap: 2px; }
+  .tip span { color: var(--muted); font-size: 12px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .sw.contained { background: var(--s1); }
+  .sw.wedge { background: var(--s2); }
+  .wh { display: inline-block; width: 2px; height: 12px; background: var(--ink); vertical-align: middle; margin: 0 8px 0 5px; }
+  details { margin-top: 18px; }
+  summary { cursor: pointer; color: var(--teal); }
+  details > * + * { margin-top: 10px; }
+  details h3 { margin-top: 18px; }
+  details ul { padding-left: 1.2em; }
+  details li + li { margin-top: 6px; }
+  .small { font-size: 13px; }
+</style>

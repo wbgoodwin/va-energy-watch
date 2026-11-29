@@ -5,6 +5,10 @@ import { publishedCases, CASE_TYPE_LABEL, type CaseEntry } from "../../lib/publi
 import { upcoming, filingsNewestFirst } from "../../lib/cases.ts";
 import { todayInVirginia, formatDate, relativeDays, daysBetween } from "../../lib/dates.ts";
 import { utilityName } from "../../data/utilities.ts";
+import MergerImpact from "../../components/MergerImpact.astro";
+
+// Extra sections for cases that need more than Markdown, keyed by docket.
+const EXTRAS: Record<string, typeof MergerImpact> = { "PUR-2026-00112": MergerImpact };
 
 export async function getStaticPaths() {
   return (await publishedCases()).map((entry) => ({ params: { docket: entry.data.docket }, props: { entry } }));
@@ -17,6 +21,7 @@ const today = todayInVirginia();
 const next = upcoming(c, today);
 const past = c.keyDates.filter((k) => daysBetween(today, k.date) < 0).sort((a, b) => b.date.localeCompare(a.date));
 const filings = filingsNewestFirst(c);
+const Extra = EXTRAS[c.docket];
 ---
 <Base title={`${c.title} (${c.docket})`} description={c.summary ?? `${c.docket}: ${c.title}`}>
   <article class="band narrow">
@@ -46,6 +51,8 @@ const filings = filingsNewestFirst(c);
     )}
 
     <section class="prose explainer"><Content /></section>
+
+    {Extra && <section id="impact"><Extra /></section>}
 
     {filings.length > 0 && (
       <section>
