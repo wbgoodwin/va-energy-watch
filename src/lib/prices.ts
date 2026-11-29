@@ -85,7 +85,7 @@ const cell = (v: unknown): string => {
   const s = String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
-const csv = (header: string[], rows: unknown[][]) =>
+export const csv = (header: string[], rows: unknown[][]) =>
   [header, ...rows].map((r) => r.map(cell).join(",")).join("\n") + "\n";
 
 export function costsCsv(d: GenerationCosts): string {

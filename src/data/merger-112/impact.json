@@ -1,0 +1,70 @@
+{
+  "title": "Estimated effect of the NextEra-Dominion merger on a typical Dominion home's bill, 2027-2036",
+  "unit": "US dollars per month, home using 1,000 kWh",
+  "notes": "Virginia Energy Watch estimate, not a forecast by the SCC or any party. Combines figures that parties filed in SCC case PUR-2026-00112. Percent effects are applied to the whole typical bill, which assumes they spread evenly across all customers; that is a simplification. The baseline bill path is Dominion's own 2025 projection, and actual bills have been running above it, so real dollar amounts could be somewhat larger.",
+  "sources": {
+    "staff-myers": { "name": "SCC Staff testimony of Carol B. Myers (Part A), public version", "dcc": "261030140", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8f7301!.PDF", "date": "2026-10-19" },
+    "staff-pippert": { "name": "SCC Staff testimony of Donna T. Pippert (Part B), public version", "dcc": "261040001", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8f7601!.PDF", "date": "2026-10-19" },
+    "gov-mccann": { "name": "Governor's office testimony of Richard McCann", "dcc": "261040029", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8f7x01!.PDF", "date": "2026-10-19" },
+    "cer-hanser": { "name": "Clean Energy Respondents testimony of Philip Q. Hanser, corrected public version", "dcc": "261070097", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8f%23p01!.PDF", "date": "2026-10-28" },
+    "oag-roumpani": { "name": "Consumer Counsel (Attorney General) testimony of Maria Roumpani, public version", "dcc": "261040031", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8f7z01!.PDF", "date": "2026-10-19" },
+    "dev-baine": { "name": "Dominion supplemental testimony of Edward H. Baine", "dcc": "260930041", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8%23ms01!.PDF", "date": "2026-09-14" },
+    "scc-onh": { "name": "SCC Order for Notice and Hearing", "dcc": "260730134", "url": "https://www.scc.virginia.gov/docketsearch/DOCS/8dkr01!.PDF", "date": "2026-07-21" }
+  },
+  "baseline": {
+    "label": "Projected typical bill without the merger (December of each year)",
+    "source": "staff-myers",
+    "page": "PDF p. 156 (testimony p. 138), Staff chart built from Dominion's 2025 IRP Update, Appendix 4A",
+    "rows": [
+      { "year": 2027, "bill": 186.83 },
+      { "year": 2028, "bill": 200.05 },
+      { "year": 2029, "bill": 206.75, "approx": true },
+      { "year": 2030, "bill": 219.77 },
+      { "year": 2031, "bill": 226.55 },
+      { "year": 2032, "bill": 233.87 },
+      { "year": 2033, "bill": 244.34 },
+      { "year": 2034, "bill": 249.59 },
+      { "year": 2035, "bill": 256.1, "approx": true },
+      { "year": 2036, "bill": 271.32 }
+    ]
+  },
+  "assumptions": {
+    "closeYear": 2027,
+    "closeSource": { "source": "scc-onh", "page": "p. 4", "text": "The companies expect the deal to close in the second half of 2027." },
+    "dominionRevenue": { "value": 11.5e9, "source": "gov-mccann", "page": "PDF p. 30", "text": "Dominion's 2026 revenues of $11.5 billion." }
+  },
+  "effects": [
+    {
+      "id": "credit",
+      "label": "Bill credit paid by NextEra",
+      "kind": "fixed",
+      "low": -10, "high": -10,
+      "startYear": 2028, "months": 48,
+      "source": "dev-baine", "page": "pp. 2, 4-5",
+      "text": "About $10 a month for 48 months for a home using 1,000 kWh under the companies' alternative offer. The credit is figured on electricity use, so homes that use more get more. Assumed to start in January 2028, after a late-2027 closing."
+    },
+    {
+      "id": "financing",
+      "label": "Lower borrowing costs from a better credit rating",
+      "kind": "share",
+      "low": 0, "high": -33e6,
+      "startYear": 2028,
+      "source": "cer-hanser", "page": "PDF p. 62; Staff (Pippert) PDF pp. 30-32",
+      "text": "Staff calls the savings likely minimal (about $0.4 million to $1 million a year on one new bond) and slow to reach rates. The largest estimate in the record is about $33 million a year (Hanser, using the companies' top-end figure). We use $0 to $33 million a year."
+    },
+    {
+      "id": "wedge",
+      "label": "Higher allowed profit if NextEra's riskier businesses push up Dominion's return on equity",
+      "kind": "share",
+      "low": 125e6, "high": 167e6,
+      "startYear": 2030,
+      "conditional": true,
+      "source": "cer-hanser", "page": "PDF pp. 5, 16-17",
+      "text": "Hanser estimates the merger would raise the return on equity that market evidence supports by 0.51 to 0.68 percentage points, or $125 million to $167 million a year in rates, unless the SCC keeps it out. The companies rejected conditions to block this up front and say it belongs in future rate reviews. Applied only in the 'cost of capital rises' case, starting with rates from Dominion's first rate review after closing (assumed 2030)."
+    }
+  ],
+  "alternatives": [
+    { "id": "governor", "label": "Governor's office ask: $29 a month for 48 months", "monthly": -28.98, "months": 48, "source": "gov-mccann", "page": "pp. 11, 25" },
+    { "id": "staff-2yr", "label": "Staff example: $20 a month for 24 months", "monthly": -20, "months": 24, "source": "staff-myers", "page": "PDF pp. 152-153" }
+  ]
+}
